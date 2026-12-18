@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkedIn Post Scheduler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--surface:#fff;--ink:#1b2430;--muted:#5d6b7c;--line:#dde3ea;--accent:#0a66c2;--accent-ink:#fff;--soft:#e8f1fb;--ok:#1a7f4b;--warn:#a85d00;--bad:#b3261e;--font:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#10151c;--surface:#18202a;--ink:#e6ebf1;--muted:#93a1b2;--line:#2a3542;--accent:#70b5f9;--accent-ink:#0b1824;--soft:#1b2b3d;--ok:#5cc58a;--warn:#e8a64a;--bad:#f2837c;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.prof{display:flex;gap:8px;flex-wrap:wrap}
+.prof input{width:200px}
+input,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=password],input[type=datetime-local]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;font-size:16px}
+textarea{width:100%;min-height:260px;resize:vertical;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;line-height:1.5;font-size:16px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.prof input{width:100%;flex:1 1 150px}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{font-size:14px;color:var(--muted);margin:0 0 12px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.between{justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:500;font-size:14px;min-height:36px}
+.btn:hover{background:var(--soft)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:3px 10px;font-size:13px;min-height:30px}
+.btn.danger{color:var(--bad)}
+.tool{border-radius:6px;padding:3px 9px;min-width:36px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 12px}
+.meta .over{color:var(--bad);font-weight:600}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+#msg{min-height:20px;font-size:13px;margin-top:10px;color:var(--bad)}
+#msg.ok{color:var(--ok)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:4px 12px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.stage{background:var(--bg);border-radius:10px;padding:14px;display:flex;justify-content:center}
+.li{background:var(--surface);border:1px solid var(--line);border-radius:10px;width:100%;max-width:552px;overflow:hidden}
+.li.mobile{max-width:360px}
+.li-head{display:flex;gap:10px;padding:12px 14px 0}
+.av{width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.li-name{font-weight:600;font-size:14px;line-height:1.3}
+.li-sub{font-size:12px;color:var(--muted);line-height:1.35}
+.li-body{padding:10px 14px 4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+.li.mobile .li-body.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.li.desktop .li-body.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.li-body .tag{color:var(--accent);font-weight:600}
+.li-body .empty{color:var(--muted)}
+.more{background:none;border:0;color:var(--muted);padding:0 14px 8px;cursor:pointer;font-size:14px}
+.more:hover{color:var(--accent);text-decoration:underline}
+.li-foot{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:8px 4px;font-size:13px;color:var(--muted);font-weight:600;margin-top:6px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.day{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;font-size:12px;color:var(--muted)}
+.day:hover{border-color:var(--accent)}
+.day b{display:block;font-size:18px;color:var(--ink);line-height:1.2}
+.day .n{display:inline-block;margin-top:2px;min-height:18px;border-radius:999px;padding:0 7px;font-weight:600}
+.day .n.has{background:var(--soft);color:var(--accent)}
+.day.today{border-color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:0;background:transparent;padding:4px 12px;border-radius:999px;cursor:pointer;color:var(--muted);font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:600}
+.item{display:grid;grid-template-columns:160px minmax(0,1fr);gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+@media (max-width:600px){.item{grid-template-columns:minmax(0,1fr)}}
+.when{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.when b{display:block;color:var(--ink);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;margin-top:4px;border:1px solid currentColor}
+.pill.draft{color:var(--muted)}.pill.scheduled{color:var(--accent)}.pill.due{color:var(--warn)}.pill.posted{color:var(--ok)}.pill.failed{color:var(--bad)}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:4.6em;overflow:hidden}
+.err{font-size:13px;color:var(--bad);margin-top:4px;overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acts a{text-decoration:none;display:inline-flex;align-items:center}
+.none{color:var(--muted);padding:18px 0;text-align:center}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.conn{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.busy{background:var(--warn)}
+#setup{margin-bottom:16px}
+#setup .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0 12px}
+@media (max-width:600px){#setup .grid2{grid-template-columns:minmax(0,1fr)}}
+#setup ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+#setup li{margin:3px 0}
+#setmsg{font-size:13px;min-height:20px;margin-top:8px;color:var(--bad)}
+#setmsg.ok{color:var(--ok)}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;align-items:center}
+.thumb{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:14px;line-height:24px;padding:0}
+.addimg{display:inline-flex;align-items:center;cursor:pointer}
+.addimg input{position:absolute;width:1px;height:1px;opacity:0}
+.li-media{display:grid;gap:2px;margin-top:6px}
+.li-media.n1{grid-template-columns:1fr}.li-media.n2{grid-template-columns:1fr 1fr}.li-media.n3,.li-media.many{grid-template-columns:1fr 1fr}
+.li-media img{width:100%;display:block;object-fit:cover;background:var(--bg)}
+.li-media:not(.n1) img{aspect-ratio:1}
+.li-media.n3 img:first-child{grid-column:1/-1;aspect-ratio:2}
+.doc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+.doc .name{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.doc .field input{width:100%}
+.car{position:relative;margin-top:6px;background:var(--bg)}
+.car .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.car .track::-webkit-scrollbar{display:none}
+.car canvas{flex:none;width:100%;height:auto;scroll-snap-align:start;display:block;background:#fff}
+.car .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.car .nav{position:absolute;top:40%;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:18px}
+.car .prev{left:8px}.car .next{right:8px}
+.imgnote{font-size:13px;color:var(--muted);margin-top:4px}
+#imp textarea{min-height:110px;margin:10px 0 6px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>LinkedIn Post Scheduler</h1>
+      <p class="sub">Write, preview and schedule. Scheduled posts are saved to your GitHub repo and published to LinkedIn when they are due.</p>
+    </div>
+    <div class="prof">
+      <input type="text" id="pname" aria-label="Your name" placeholder="Your name">
+      <input type="text" id="phead" aria-label="Your headline" placeholder="Your headline">
+    </div>
+  </header>
+
+  <section class="panel" id="setup" aria-labelledby="h-setup" hidden>
+    <div class="row between">
+      <h2 id="h-setup" style="margin:0">Connect your repo</h2>
+      <button class="btn sm" id="setclose" hidden>Close</button>
+    </div>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>.</li>
+      <li>Repository access: <b>Only select repositories</b>, and pick your scheduler repo.</li>
+      <li>Permissions: <b>Contents</b> read and write, and <b>Actions</b> read and write.</li>
+      <li>Generate the token and paste it below with the repo name.</li>
+    </ol>
+    <div class="grid2">
+      <label class="field" for="repo">Repository (owner/name)<input type="text" id="repo" placeholder="your-github-name/linkedin-scheduler" autocomplete="off" spellcheck="false"></label>
+      <label class="field" for="token">Token<input type="password" id="token" placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="row"><button class="btn primary" id="connect">Connect</button><button class="btn danger" id="disconnect" hidden>Forget token</button></div>
+    <div id="setmsg" role="status"></div>
+    <p class="note" style="margin-top:6px">The token is kept in this browser only. It can touch nothing but the one repo you picked.</p>
+  </section>
+
+  <div class="week" id="week" aria-label="Next seven days"></div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="h-write">
+      <h2 id="h-write">Write</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn tool" id="bold" title="Bold the selected text" style="font-weight:700">B</button>
+        <button class="btn tool" id="ital" title="Italicise the selected text" style="font-style:italic">I</button>
+        <button class="btn tool" id="tagbtn" title="Insert a hashtag">#</button>
+        <span class="sub" style="margin-left:4px">B and I use Unicode letters, which LinkedIn shows as styled text.</span>
+      </div>
+      <textarea id="text" aria-label="Post text" placeholder="Start with the line people will see before 'see more'."></textarea>
+      <div class="meta" id="meta"></div>
+      <div class="imgs" id="imgs"></div>
+      <div class="doc" id="doc" hidden><span class="name" id="docname"></span><button class="btn sm danger" id="docx" type="button">Remove PDF</button>
+        <label class="field" for="doctitle" style="flex:1 1 100%">Carousel title (shown on the post)<input type="text" id="doctitle" maxlength="200" placeholder="e.g. 5 checks before an AR pilot"></label></div>
+      <div class="row">
+        <label class="field" for="when">Publish at
+          <input type="datetime-local" id="when">
+        </label>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="row">
+        <button class="btn primary" id="schedule">Schedule</button>
+        <button class="btn" id="draft">Save draft</button>
+        <button class="btn" id="clear">New post</button>
+      </div>
+      <div id="msg" role="status"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-prev">
+      <div class="row between" style="margin-bottom:12px">
+        <h2 id="h-prev" style="margin:0">Preview</h2>
+        <div class="seg" role="group" aria-label="Preview size">
+          <button id="vm" aria-pressed="true">Mobile</button>
+          <button id="vd" aria-pressed="false">Desktop</button>
+        </div>
+      </div>
+      <div class="stage"><div class="li mobile" id="card">
+        <div class="li-head">
+          <div class="av" id="av">K</div>
+          <div>
+            <div class="li-name" id="cname"></div>
+            <div class="li-sub" id="chead"></div>
+            <div class="li-sub" id="cwhen"></div>
+          </div>
+        </div>
+        <div class="li-body clamp" id="cbody"></div>
+        <button class="more" id="more" hidden>…more</button>
+        <div class="li-media" id="cmedia" hidden></div>
+        <div class="car" id="ccar" hidden><div class="track" id="ctrack"></div><button class="nav prev" id="cprev" type="button" aria-label="Previous page">‹</button><button class="nav next" id="cnext" type="button" aria-label="Next page">›</button><div class="bar"><span id="ctitle"></span><span id="cpages"></span></div></div>
+        <div class="li-foot"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
+      </div></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-q">
+    <div class="row between">
+      <div class="row"><h2 id="h-q" style="margin:0">Queue</h2><span class="conn"><span class="dot" id="dot"></span><span id="conntxt">Not connected</span></span></div>
+      <div class="row">
+        <button class="btn sm" id="refresh">Refresh</button>
+        <button class="btn sm" id="runnow" title="Ask GitHub to publish due posts now instead of waiting for the next 30-minute check">Publish due posts now</button>
+        <button class="btn sm" id="impbtn">Import</button>
+        <button class="btn sm" id="setbtn">Repo settings</button>
+      </div>
+    </div>
+    <div id="imp" hidden><textarea id="impta" aria-label="posts.json contents" placeholder="Paste a posts.json copied from the older page. Posts are added to the queue in your repo; ones already there are kept."></textarea><div class="row"><button class="btn sm primary" id="impgo">Add to queue</button><span class="sub" id="impmsg"></span></div></div>
+    <div class="tabs" id="tabs" style="margin-top:12px"></div>
+    <div id="list"></div>
+    <p class="note" id="stor"></p>
+  </section>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const LIMIT=3000, PKEY='li-scheduler-profile', GKEY='li-scheduler-github', CKEY='li-scheduler-cache';
+const API='https://api.github.com';
+let profile={name:'Khalid',headline:'Construction technology, BIM and Revit API'};
+let gh={repo:'',token:'',branch:''};
+let imgs=[], urlCache={}, pdf=null, pdfRender=0;
+let posts=[], editing=null, filter='all', view='mobile', expanded=false, pendingDelete=null, busy=false, lastSync=null;
+
+/* ---------- storage ---------- */
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+
+/* ---------- helpers ---------- */
+function uid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function pad(n){return n<10?'0'+n:''+n}
+function toLocalInput(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function fmtDate(iso){return new Date(iso).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
+function fmtTime(iso){return new Date(iso).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
+function status(p){if(p.status==='scheduled'&&p.when&&new Date(p.when)<=new Date())return 'due';return p.status||'draft'}
+function sameDay(a,b){return a.getFullYear()==b.getFullYear()&&a.getMonth()==b.getMonth()&&a.getDate()==b.getDate()}
+function say(t,ok){const m=$('msg');m.textContent=t;m.className=ok?'ok':''}
+function connected(){return !!(gh.repo&&gh.token)}
+function setConn(kind,text){$('dot').className='dot '+kind;$('conntxt').textContent=text}
+
+/* ---------- GitHub API ---------- */
+async function api(method,path,body){
+  let r;
+  try{
+    r=await fetch(API+'/repos/'+gh.repo+path,{method,cache:'no-store',
+      headers:{'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
+      body:body?JSON.stringify(body):undefined});
+  }catch(e){const x=new Error('Could not reach GitHub. Check your connection.');x.status=0;throw x}
+  let d=null;try{d=await r.json()}catch(e){}
+  if(!r.ok){
+    let m=(d&&d.message)||('HTTP '+r.status);
+    if(r.status===401)m='GitHub rejected the token. It may have expired; create a new one in Repo settings.';
+    else if(r.status===404&&path.indexOf('/contents/')===0)m='posts.json was not found in '+gh.repo+'.';
+    else if(r.status===404)m='Repo '+gh.repo+' was not found, or the token has no access to it.';
+    else if(r.status===403)m='The token lacks a permission: '+m;
+    const x=new Error(m);x.status=r.status;throw x;
+  }
+  return d;
+}
+function b64dec(s){const bin=atob(s.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
+function b64enc(str){const by=new TextEncoder().encode(str);let bin='';for(let i=0;i<by.length;i+=0x8000)bin+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(bin)}
+async function pull(){
+  const d=await api('GET','/contents/posts.json?ref='+encodeURIComponent(gh.branch));
+  let doc;try{doc=JSON.parse(b64dec(d.content||''))}catch(e){throw new Error('posts.json in the repo is not valid JSON. Fix it on GitHub first.')}
+  if(!doc||typeof doc!=='object')doc={};
+  if(!Array.isArray(doc.posts))doc.posts=[];
+  return {doc,sha:d.sha};
+}
+/* Apply a change to the latest copy in the repo and commit it. Retries if the
+   publish job committed in between, so neither side overwrites the other. */
+async function commit(change,message){
+  for(let i=0;i<4;i++){
+    const {doc,sha}=await pull();
+    change(doc.posts);
+    try{
+      await api('PUT','/contents/posts.json',{message,branch:gh.branch,sha,content:b64enc(JSON.stringify(doc,null,2)+'\n')});
+      posts=doc.posts;afterSync();return;
+    }catch(e){if(e.status!==409)throw e}
+  }
+  throw new Error('The repo kept changing while saving. Try again.');
+}
+function afterSync(){lastSync=new Date();lsSet(CKEY,{repo:gh.repo,posts});setConn('on','Synced with '+gh.repo+' at '+fmtTime(lastSync.toISOString()));renderAll()}
+async function refresh(quiet){
+  if(!connected()||busy)return;
+  if(!quiet)setConn('busy','Loading from GitHub…');
+  try{const {doc}=await pull();posts=doc.posts;afterSync()}
+  catch(e){setConn('bad',e.message)}
+}
+/* Run a repo change with UI locking and error reporting. Returns true on success. */
+async function run(change,message,okText){
+  if(!connected()){say('Connect your GitHub repo first (Repo settings).');openSetup();return false}
+  if(busy)return false;
+  busy=true;setBusy(true);setConn('busy','Saving to GitHub…');
+  try{await commit(change,message);if(okText)say(okText,true);return true}
+  catch(e){say(e.message);setConn('bad',e.message);return false}
+  finally{busy=false;setBusy(false)}
+}
+function setBusy(b){['schedule','draft','refresh','runnow','impgo'].forEach(i=>{$(i).disabled=b})}
+
+/* ---------- images ---------- */
+const MAXPDF=25*1024*1024, MAXIMG=9, MAXBYTES=8*1024*1024, TYPES={'image/jpeg':'jpg','image/png':'png','image/gif':'gif'};
+async function repoImageUrl(path){
+  if(urlCache[path])return urlCache[path];
+  const r=await fetch(API+'/repos/'+gh.repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(gh.branch),
+    {cache:'no-store',headers:{'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github.raw'}});
+  if(!r.ok)throw new Error('Could not load '+path);
+  return urlCache[path]=URL.createObjectURL(await r.blob());
+}
+function imgSrc(im,el){
+  if(im.url){el.src=im.url;return}
+  if(!connected())return;
+  repoImageUrl(im.path).then(u=>{im.url=u;el.src=u},()=>{el.alt='Image not found in repo'});
+}
+function renderImgs(){
+  const box=$('imgs');box.innerHTML='';
+  $('doc').hidden=!pdf;if(pdf)$('docname').textContent='PDF: '+(pdf.file?pdf.file.name:pdf.path.split('/').pop());
+  imgs.forEach((im,i)=>{
+    const t=document.createElement('div');t.className='thumb';
+    const img=document.createElement('img');img.alt='Attached image '+(i+1);imgSrc(im,img);
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove image '+(i+1));
+    x.onclick=()=>{imgs.splice(i,1);renderImgs();renderPreview()};
+    t.append(img,x);box.appendChild(t);
+  });
+  if(pdf)return;
+  if(!imgs.length){
+    const l=document.createElement('label');l.className='btn sm addimg';l.textContent='Add PDF carousel';
+    const f=document.createElement('input');f.type='file';f.accept='application/pdf';
+    f.onchange=()=>{const file=f.files[0];if(!file)return;
+      if(file.type!=='application/pdf'){say(file.name+' is not a PDF.');return}
+      if(file.size>MAXPDF){say(file.name+' is over 25 MB.');return}
+      pdf={file,url:URL.createObjectURL(file)};if(!$('doctitle').value)$('doctitle').value=file.name.replace(/\.pdf$/i,'');renderImgs();renderPreview()};
+    l.appendChild(f);box.appendChild(l);
+  }
+  if(imgs.length<MAXIMG){
+    const l=document.createElement('label');l.className='btn sm addimg';l.textContent=imgs.length?'Add another image':'Add image';
+    const f=document.createElement('input');f.type='file';f.accept='image/jpeg,image/png,image/gif';f.multiple=true;
+    f.onchange=()=>{addFiles(f.files)};l.appendChild(f);box.appendChild(l);
+  }
+}
+function addFiles(list){
+  const bad=[];
+  if(pdf){say('Remove the PDF first. A post has either images or a PDF carousel.');return}
+  for(const file of list){
+    if(imgs.length>=MAXIMG){bad.push('LinkedIn allows up to '+MAXIMG+' images');break}
+    if(!TYPES[file.type]){bad.push(file.name+' is not JPG, PNG or GIF');continue}
+    if(file.size>MAXBYTES){bad.push(file.name+' is over 8 MB');continue}
+    imgs.push({file,url:URL.createObjectURL(file)});
+  }
+  if(bad.length)say(bad.join('. ')+'.');
+  renderImgs();renderPreview();
+}
+let pdfLib=null;
+function loadPdfLib(){
+  if(pdfLib)return pdfLib;
+  return pdfLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)};
+    sc.onerror=()=>{pdfLib=null;no(new Error('Could not load the PDF viewer'))};document.head.appendChild(sc)});
+}
+async function pdfBytes(){
+  if(pdf.file)return new Uint8Array(await pdf.file.arrayBuffer());
+  const r=await fetch(API+'/repos/'+gh.repo+'/contents/'+pdf.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(gh.branch),
+    {cache:'no-store',headers:{'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github.raw'}});
+  if(!r.ok)throw new Error('Could not load the PDF from the repo');
+  return pdf.bytes=new Uint8Array(await r.arrayBuffer());
+}
+async function renderCarousel(){
+  const box=$('ccar'),tr=$('ctrack');
+  box.hidden=!pdf;$('ctitle').textContent=$('doctitle').value||'Untitled';
+  if(!pdf){tr.innerHTML='';return}
+  if(pdf.rendered===pdf||pdf.loading)return;
+  const cur=pdf;cur.loading=true;
+  const my=++pdfRender;tr.innerHTML='';$('cpages').textContent='Loading…';
+  try{
+    const lib=await loadPdfLib(),data=pdf.bytes||await pdfBytes();
+    const doc=await lib.getDocument({data:data.slice()}).promise;
+    if(my!==pdfRender)return;
+    $('cpages').textContent=doc.numPages+(doc.numPages===1?' page':' pages');
+    for(let i=1;i<=Math.min(doc.numPages,30);i++){
+      const page=await doc.getPage(i),vp=page.getViewport({scale:1.4});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      if(my!==pdfRender)return;tr.appendChild(c);
+    }
+    cur.rendered=cur;
+  }catch(e){$('cpages').textContent=e.message}
+  finally{cur.loading=false}
+}
+function slide(d){const tr=$('ctrack');tr.scrollBy({left:d*tr.clientWidth,behavior:'smooth'})}
+function readB64(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('Could not read '+file.name));r.readAsDataURL(file)})}
+/* Upload new images to the repo's images folder and return the list of paths. */
+async function uploadImgs(id){
+  const paths=[];
+  for(const im of imgs){
+    if(im.path){paths.push(im.path);continue}
+    const path='images/'+id+'-'+Math.random().toString(36).slice(2,8)+'.'+TYPES[im.file.type];
+    setConn('busy','Uploading '+(paths.length+1)+' of '+imgs.length+' images…');
+    await api('PUT','/contents/'+path,{message:'Add image for post '+id,branch:gh.branch,content:await readB64(im.file)});
+    im.path=path;urlCache[path]=im.url;paths.push(path);
+  }
+  return paths;
+}
+/* Remove image files that no post in the queue uses any more. Best effort. */
+async function pruneImgs(paths){
+  const used=new Set(posts.flatMap(p=>(p.images||[]).concat(p.document?[p.document]:[])));
+  for(const path of paths){
+    if(used.has(path))continue;
+    try{const d=await api('GET','/contents/'+path+'?ref='+encodeURIComponent(gh.branch));
+      await api('DELETE','/contents/'+path,{message:'Remove unused image',branch:gh.branch,sha:d.sha})}catch(e){}
+  }
+}
+
+/* ---------- setup ---------- */
+function openSetup(){$('setup').hidden=false;$('repo').value=gh.repo||'khalidfathy/linkedinscheduler';$('token').value='';$('setclose').hidden=!connected();$('disconnect').hidden=!connected();$('setup').scrollIntoView({behavior:'smooth',block:'start'})}
+async function connect(){
+  const repo=$('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');
+  const token=$('token').value.trim()||gh.token;
+  const m=$('setmsg');m.className='';
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){m.textContent='Enter the repo as owner/name.';return}
+  if(!token){m.textContent='Paste the token.';return}
+  const prev=gh;gh={repo,token,branch:''};
+  m.textContent='Checking…';
+  try{
+    const info=await api('GET','');
+    gh.branch=info.default_branch||'main';
+    if(info.permissions&&info.permissions.push===false)throw new Error('This token can read the repo but not write to it. Give it Contents read and write.');
+    await pull();
+    lsSet(GKEY,gh);
+    m.className='ok';m.textContent='Connected.';
+    $('token').value='';setTimeout(()=>{$('setup').hidden=true},700);
+    refresh();
+  }catch(e){gh=prev;m.textContent=e.message}
+}
+
+/* ---------- unicode styling ---------- */
+function mapStyle(s,mode){
+  let out='';
+  for(const ch of s){
+    const c=ch.codePointAt(0);let r=ch;
+    if(mode==='b'){
+      if(c>=65&&c<=90)r=String.fromCodePoint(0x1D5D4+c-65);
+      else if(c>=97&&c<=122)r=String.fromCodePoint(0x1D5EE+c-97);
+      else if(c>=48&&c<=57)r=String.fromCodePoint(0x1D7EC+c-48);
+    }else{
+      if(c>=65&&c<=90)r=String.fromCodePoint(0x1D608+c-65);
+      else if(c>=97&&c<=122)r=String.fromCodePoint(0x1D622+c-97);
+    }
+    out+=r;
+  }
+  return out;
+}
+function styleSel(mode){
+  const t=$('text'),a=t.selectionStart,b=t.selectionEnd;
+  if(a===b){say('Select some text first.');return}
+  t.setRangeText(mapStyle(t.value.slice(a,b),mode),a,b,'select');
+  t.focus();renderPreview();saveDraftLocal();
+}
+
+/* ---------- editor ---------- */
+function curText(){return $('text').value}
+function saveDraftLocal(){lsSet('li-scheduler-unsent',{text:curText(),when:$('when').value,editing,images:imgs.filter(im=>im.path).map(im=>im.path),document:pdf&&pdf.path||null,documentTitle:$('doctitle').value})}
+function renderMeta(){
+  const t=curText(),n=[...t].length,tags=(t.match(/(^|\s)#[\p{L}\p{N}_]+/gu)||[]).length;
+  const hook=(t.split('\n')[0]||'').length;
+  const box=$('meta');box.innerHTML='';
+  const s=(txt,cls)=>{const e=document.createElement('span');e.textContent=txt;if(cls)e.className=cls;box.appendChild(e)};
+  s(n+' / '+LIMIT+' characters',n>LIMIT?'over':'');
+  s(tags+(tags===1?' hashtag':' hashtags'));
+  s('First line: '+hook+' characters');
+}
+function tokenize(text){
+  const frag=document.createDocumentFragment(),re=/(#[\p{L}\p{N}_]+)/gu;let last=0,m;
+  while((m=re.exec(text))){
+    if(m.index>last)frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+    const sp=document.createElement('span');sp.className='tag';sp.textContent=m[1];frag.appendChild(sp);last=m.index+m[1].length;
+  }
+  if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));
+  return frag;
+}
+function renderPreview(){
+  const t=curText();
+  $('cname').textContent=profile.name||'Your name';
+  $('chead').textContent=profile.headline||'';
+  $('av').textContent=((profile.name||'?').trim()[0]||'?').toUpperCase();
+  const w=$('when').value;
+  $('cwhen').textContent=(w?fmtDate(new Date(w).toISOString())+' · '+fmtTime(new Date(w).toISOString()):'Not scheduled')+' · Public';
+  const b=$('cbody');b.innerHTML='';
+  if(t.trim())b.appendChild(tokenize(t));else{const e=document.createElement('span');e.className='empty';e.textContent='Your post appears here as you type.';b.appendChild(e)}
+  $('card').className='li '+view;
+  renderCarousel();
+  const cm=$('cmedia');cm.innerHTML='';cm.hidden=!imgs.length;
+  cm.className='li-media '+(imgs.length===1?'n1':imgs.length===2?'n2':imgs.length===3?'n3':'many');
+  imgs.slice(0,4).forEach((im,i)=>{const img=document.createElement('img');img.alt='Image '+(i+1);imgSrc(im,img);cm.appendChild(img)});
+  b.classList.toggle('clamp',!expanded);
+  const long=t.split('\n').length>3||t.length>(view==='mobile'?150:210);
+  $('more').hidden=!long;
+  $('more').textContent=expanded?'Show less':'…more';
+  renderMeta();
+}
+function renderQuick(){
+  const q=$('quick');q.innerHTML='';
+  const add=(label,fn)=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=label;b.onclick=()=>{$('when').value=toLocalInput(fn());renderPreview();saveDraftLocal()};q.appendChild(b)};
+  const at=(days,h,m)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
+  const next=(dow,h)=>{const d=new Date();d.setDate(d.getDate()+((dow-d.getDay()+7)%7||7));d.setHours(h,0,0,0);return d};
+  add('Tomorrow 08:30',()=>at(1,8,30));
+  add('Tomorrow 12:00',()=>at(1,12,0));
+  add('Next Tuesday 09:00',()=>next(2,9));
+  add('Next Thursday 09:00',()=>next(4,9));
+}
+function resetEditor(){
+  editing=null;expanded=false;$('text').value='';$('when').value='';imgs=[];pdf=null;$('doctitle').value='';renderImgs();
+  $('schedule').textContent='Schedule';say('');renderPreview();lsDel('li-scheduler-unsent');
+}
+async function save(kind){
+  const t=curText().trim(),w=$('when').value;
+  if(!t&&!imgs.length&&!pdf){say('Write something or add an image first.');return}
+  if(pdf&&!$('doctitle').value.trim()){say('Give the carousel a title.');$('doctitle').focus();return}
+  if([...t].length>LIMIT){say('This post is over the '+LIMIT+' character limit.');return}
+  let iso=null;
+  if(kind==='scheduled'){
+    if(!w){say('Pick a date and time to schedule.');return}
+    const d=new Date(w);
+    if(d<=new Date()){say('That time has passed. Pick a time in the future.');return}
+    iso=d.toISOString();
+  }else if(w){iso=new Date(w).toISOString()}
+  const id=editing||uid();
+  if(!connected()){say('Connect your GitHub repo first (Repo settings).');openSetup();return}
+  let gone=false,paths,dropped=[];
+  const title=$('doctitle').value.trim();
+  if(imgs.some(im=>!im.path)||(pdf&&!pdf.path)){
+    busy=true;setBusy(true);
+    try{
+      paths=await uploadImgs(id);
+      if(pdf&&!pdf.path){
+        const path='docs/'+id+'-'+Math.random().toString(36).slice(2,8)+'.pdf';
+        setConn('busy','Uploading the PDF…');
+        await api('PUT','/contents/'+path,{message:'Add PDF for post '+id,branch:gh.branch,content:await readB64(pdf.file)});
+        pdf.path=path;
+      }
+    }catch(e){say(e.message);setConn('bad',e.message);return}
+    finally{busy=false;setBusy(false)}
+  }else paths=imgs.map(im=>im.path);
+  const docPath=pdf?pdf.path:null;
+  const ok=await run(list=>{
+    const p=list.find(x=>x.id===id);
+    if(p){
+      if(p.status==='posted'){gone=true;return}
+      dropped=(p.images||[]).filter(x=>!paths.includes(x));
+      if(p.document&&p.document!==docPath)dropped.push(p.document);
+      p.text=t;p.status=kind;p.when=iso;delete p.attempts;delete p.error;
+      if(paths.length)p.images=paths;else delete p.images;
+      if(docPath){p.document=docPath;p.documentTitle=title}else{delete p.document;delete p.documentTitle}
+    }else list.push(Object.assign({id,status:kind,when:iso,text:t},paths.length?{images:paths}:{},docPath?{document:docPath,documentTitle:title}:{}));
+  },(kind==='scheduled'?'Schedule post for ':'Save draft ')+(iso||'').slice(0,16).replace('T',' '));
+  if(!ok)return;
+  if(gone){say('That post was published while you were editing it, so nothing was changed.');return}
+  if(dropped.length)pruneImgs(dropped);
+  const done=kind==='scheduled'?'Scheduled for '+fmtDate(iso)+' at '+fmtTime(iso)+'. Saved to GitHub.':'Draft saved to GitHub.';
+  resetEditor();say(done,true);
+}
+
+/* ---------- week strip ---------- */
+function renderWeek(){
+  const w=$('week');w.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date();d.setDate(d.getDate()+i);
+    const n=posts.filter(p=>p.when&&p.status!=='draft'&&sameDay(new Date(p.when),d)).length;
+    const b=document.createElement('button');b.className='day'+(i===0?' today':'');b.type='button';
+    b.onclick=()=>{
+      const cur=$('when').value?new Date($('when').value):new Date(new Date().setHours(9,0,0,0));
+      cur.setFullYear(d.getFullYear(),d.getMonth(),d.getDate());$('when').value=toLocalInput(cur);renderPreview();saveDraftLocal();
+    };
+    b.setAttribute('aria-label',d.toDateString()+', '+n+' posts');
+    const top=document.createElement('span');top.textContent=d.toLocaleDateString(undefined,{weekday:'short'});
+    const num=document.createElement('b');num.textContent=d.getDate();
+    const c=document.createElement('span');c.className='n'+(n?' has':'');c.textContent=n?n+(n===1?' post':' posts'):'';
+    b.append(top,num,c);w.appendChild(b);
+  }
+}
+
+/* ---------- queue ---------- */
+function copyText(t,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=o},1400)};
+  const fallback=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()};
+  try{navigator.clipboard.writeText(t).then(done,fallback)}catch(e){fallback()}
+}
+const LABEL={draft:'Draft',scheduled:'Scheduled',due:'Due, publishing soon',posted:'Posted',failed:'Failed'};
+function renderTabs(){
+  const t=$('tabs');t.innerHTML='';
+  [['all','All'],['draft','Drafts'],['scheduled','Scheduled'],['due','Due'],['posted','Posted'],['failed','Failed']].forEach(x=>{
+    const c=posts.filter(p=>x[0]==='all'||status(p)===x[0]).length;
+    if(x[0]==='failed'&&!c&&filter!=='failed')return;
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',filter===x[0]);
+    b.textContent=x[1]+' '+c;b.onclick=()=>{filter=x[0];renderList();renderTabs()};t.appendChild(b);
+  });
+}
+function renderList(){
+  const l=$('list');l.innerHTML='';
+  if(!connected()){const n=document.createElement('div');n.className='none';n.textContent='Connect your GitHub repo to see and schedule posts.';l.appendChild(n);return}
+  const items=posts.filter(p=>filter==='all'||status(p)===filter);
+  items.sort((a,b)=>{
+    const A=a.when?new Date(a.when).getTime():Infinity,B=b.when?new Date(b.when).getTime():Infinity;
+    return filter==='posted'?B-A:A-B;
+  });
+  if(!items.length){const n=document.createElement('div');n.className='none';n.textContent='Nothing here yet.';l.appendChild(n);return}
+  items.forEach(p=>{
+    const st=status(p);
+    const row=document.createElement('div');row.className='item';
+    const w=document.createElement('div');w.className='when';
+    const b=document.createElement('b');
+    const shown=st==='posted'&&p.postedAt?p.postedAt:p.when;
+    b.textContent=shown?fmtDate(shown)+' '+fmtTime(shown):'No date';
+    const pill=document.createElement('span');pill.className='pill '+st;pill.textContent=LABEL[st]||st;
+    w.append(b,pill);
+    const right=document.createElement('div');
+    const tx=document.createElement('div');tx.className='txt';tx.textContent=p.text;right.appendChild(tx);
+    if(p.document){const n=document.createElement('div');n.className='imgnote';n.textContent='PDF carousel: '+(p.documentTitle||p.document);right.appendChild(n)}
+    if(p.images&&p.images.length){const n=document.createElement('div');n.className='imgnote';n.textContent='With '+p.images.length+(p.images.length===1?' image':' images');right.appendChild(n)}
+    if(p.error){const e=document.createElement('div');e.className='err';e.textContent='LinkedIn said: '+p.error;right.appendChild(e)}
+    const a=document.createElement('div');a.className='acts';
+    const btn=(label,fn,cls)=>{const x=document.createElement('button');x.type='button';x.className='btn sm '+(cls||'');x.textContent=label;x.onclick=()=>fn(x);a.appendChild(x)};
+    if(st!=='posted')btn('Edit',()=>load(p));
+    if(st==='failed')btn('Retry now',()=>run(list=>{const q=list.find(x=>x.id===p.id);if(q){q.status='scheduled';q.when=new Date().toISOString();delete q.attempts;delete q.error}},'Retry post','Queued again. It goes out at the next check.'));
+    if(st==='scheduled')btn('Unschedule',()=>run(list=>{const q=list.find(x=>x.id===p.id);if(q&&q.status==='scheduled')q.status='draft'},'Move post to drafts','Moved to drafts.'));
+    if(st==='posted'&&p.linkedinId&&/^urn:li:[\w]+:\d+$/.test(p.linkedinId)){
+      const x=document.createElement('a');x.className='btn sm';x.href='https://www.linkedin.com/feed/update/'+p.linkedinId+'/';x.target='_blank';x.rel='noopener';x.textContent='View on LinkedIn';a.appendChild(x);
+    }
+    btn('Copy text',x=>copyText(p.text,x));
+    btn('Duplicate',()=>run(list=>{list.push(Object.assign({id:uid(),status:'draft',when:null,text:p.text},p.images?{images:p.images.slice()}:{},p.document?{document:p.document,documentTitle:p.documentTitle}:{}))},'Duplicate post','Copied to drafts.'));
+    if(st!=='due')btn(pendingDelete===p.id?'Confirm delete':'Delete',()=>{
+      if(pendingDelete===p.id){pendingDelete=null;if(editing===p.id)resetEditor();run(list=>{const i=list.findIndex(x=>x.id===p.id);if(i>=0)list.splice(i,1)},'Delete post','Deleted.').then(ok=>{if(ok)pruneImgs((p.images||[]).concat(p.document?[p.document]:[]))})}
+      else{pendingDelete=p.id;renderList();setTimeout(()=>{if(pendingDelete===p.id){pendingDelete=null;renderList()}},3000)}
+    },'danger');
+    right.appendChild(a);row.append(w,right);l.appendChild(row);
+  });
+}
+function load(p){
+  editing=p.id;$('text').value=p.text;imgs=(p.images||[]).map(path=>({path}));pdf=p.document?{path:p.document}:null;$('doctitle').value=p.documentTitle||'';renderImgs();$('when').value=p.when?toLocalInput(new Date(p.when)):'';
+  $('schedule').textContent='Update schedule';expanded=false;say('Editing a saved post.',true);
+  renderPreview();saveDraftLocal();$('text').focus();window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderAll(){renderWeek();renderTabs();renderList()}
+
+async function runNow(){
+  if(!connected()){openSetup();return}
+  const b=$('runnow');b.disabled=true;
+  try{
+    await api('POST','/actions/workflows/publish.yml/dispatches',{ref:gh.branch});
+    say('GitHub is publishing due posts now. This takes a minute or two; press Refresh afterwards.',true);
+  }catch(e){say(e.status===403?'The token needs Actions read and write permission for this button.':e.message)}
+  finally{b.disabled=busy}
+}
+
+/* ---------- events ---------- */
+$('text').addEventListener('input',()=>{renderPreview();saveDraftLocal()});
+$('when').addEventListener('input',()=>{renderPreview();saveDraftLocal()});
+$('docx').onclick=()=>{pdf=null;renderImgs();renderPreview()};
+$('doctitle').addEventListener('input',()=>{$('ctitle').textContent=$('doctitle').value||'Untitled'});
+$('cprev').onclick=()=>slide(-1);$('cnext').onclick=()=>slide(1);
+$('text').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+$('text').addEventListener('drop',e=>{if(e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
+$('text').addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length){e.preventDefault();addFiles(f)}});
+$('bold').onclick=()=>styleSel('b');
+$('ital').onclick=()=>styleSel('i');
+$('tagbtn').onclick=()=>{const t=$('text');t.setRangeText('#',t.selectionStart,t.selectionEnd,'end');t.focus();renderPreview()};
+$('schedule').onclick=()=>save('scheduled');
+$('draft').onclick=()=>save('draft');
+$('clear').onclick=resetEditor;
+$('more').onclick=()=>{expanded=!expanded;renderPreview()};
+$('vm').onclick=()=>{view='mobile';$('vm').setAttribute('aria-pressed',true);$('vd').setAttribute('aria-pressed',false);renderPreview()};
+$('vd').onclick=()=>{view='desktop';$('vd').setAttribute('aria-pressed',true);$('vm').setAttribute('aria-pressed',false);renderPreview()};
+const profInput=()=>{profile.name=$('pname').value;profile.headline=$('phead').value;lsSet(PKEY,profile);renderPreview()};
+$('pname').addEventListener('input',profInput);$('phead').addEventListener('input',profInput);
+$('connect').onclick=connect;
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
+$('setbtn').onclick=()=>{$('setup').hidden?openSetup():($('setup').hidden=true)};
+$('setclose').onclick=()=>{$('setup').hidden=true};
+$('disconnect').onclick=()=>{lsDel(GKEY);lsDel(CKEY);gh={repo:'',token:'',branch:''};posts=[];setConn('','Not connected');$('setmsg').textContent='Token removed from this browser.';$('disconnect').hidden=true;$('setclose').hidden=true;renderAll()};
+$('refresh').onclick=()=>refresh();
+$('runnow').onclick=runNow;
+$('impbtn').onclick=()=>{$('imp').hidden=!$('imp').hidden};
+$('impgo').onclick=async()=>{
+  let d;
+  try{d=JSON.parse($('impta').value);if(!d||!Array.isArray(d.posts))throw new Error('Expected an object with a posts array.')}
+  catch(e){$('impmsg').textContent='Could not read that: '+e.message;return}
+  const incoming=d.posts.filter(p=>p&&typeof p.text==='string'&&!p.example);
+  let added=0;
+  const ok=await run(list=>{added=0;const have=new Set(list.map(x=>x.id));incoming.forEach(p=>{if(!p.id||!have.has(p.id)){const q={id:p.id||uid(),status:p.status||'draft',when:p.when||null,text:p.text};if(q.status==='scheduled'&&q.when&&new Date(q.when)<=new Date())q.status='draft';list.push(q);added++}})},'Import posts');
+  if(ok){$('impta').value='';$('impmsg').textContent='Added '+added+' posts. Scheduled posts whose time had passed were added as drafts.'}
+};
+addEventListener('focus',()=>{if(!lastSync||Date.now()-lastSync>60000)refresh(true)});
+
+/* ---------- boot ---------- */
+const sp=lsGet(PKEY);if(sp)profile=sp;
+const sg=lsGet(GKEY);if(sg&&sg.repo&&sg.token)gh=sg;
+const sc=lsGet(CKEY);if(sc&&sc.repo===gh.repo&&Array.isArray(sc.posts))posts=sc.posts;
+const un=lsGet('li-scheduler-unsent');if(un){$('text').value=un.text||'';$('when').value=un.when||'';if(un.editing){editing=un.editing;$('schedule').textContent='Update schedule'}if(Array.isArray(un.images))imgs=un.images.map(path=>({path}));if(un.document)pdf={path:un.document};if(un.documentTitle)$('doctitle').value=un.documentTitle}
+$('pname').value=profile.name;$('phead').value=profile.headline;
+renderQuick();renderImgs();renderPreview();renderAll();
+$('stor').textContent='The queue lives in posts.json in your repo. GitHub checks it every 30 minutes and publishes what is due, so your computer can be off.';
+if(connected())refresh();else{setConn('','Not connected');openSetup()}
+setInterval(()=>{renderTabs();renderList();renderWeek()},30000);
+setInterval(()=>{if(document.visibilityState==='visible')refresh(true)},120000);
+}
+</script>
+</body>
+</html>
